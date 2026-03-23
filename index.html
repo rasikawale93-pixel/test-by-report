@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Digital Library</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&amp;family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#1e3a5f',
+            secondary: '#c9a227',
+            accent: '#2d5a87',
+            surface: '#f8f6f3',
+            dark: '#0f1c2e'
+          },
+          fontFamily: {
+            display: ['Playfair Display', 'serif'],
+            sans: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    .book-card:hover { transform: translateY(-8px); }
+    .book-card { transition: all 0.3s ease; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .animate-slideIn { animation: slideIn 0.3s ease; }
+    .animate-fadeIn { animation: fadeIn 0.3s ease; }
+    .gradient-text { background: linear-gradient(135deg, #c9a227, #e8d388); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full bg-surface font-sans text-gray-800 overflow-auto">
+  <div id="app" class="min-h-full w-full flex flex-col"><!-- Top Bar -->
+   <div class="bg-dark text-white text-xs py-2">
+    <div class="max-w-7xl mx-auto px-4 flex justify-between items-center"><span>📚 Free shipping on orders over $35</span>
+     <div class="flex gap-4"><button onclick="showAuth('login')" class="hover:text-secondary transition">Sign In</button> <button onclick="showAuth('register')" class="hover:text-secondary transition">Register</button>
+     </div>
+    </div>
+   </div><!-- Header -->
+   <header class="bg-primary shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3">
+     <div class="flex items-center justify-between gap-4"><!-- Logo -->
+      <div class="flex items-center gap-2 cursor-pointer" onclick="navigateTo('home')">
+       <div class="w-10 h-10 bg-secondary rounded-lg flex items-center justify-center">
+        <svg class="w-6 h-6 text-dark" fill="currentColor" viewbox="0 0 24 24"><path d="M12 2L2 7v10c0 5.55 3.84 10 10 10s10-4.45 10-10V7l-10-5zm0 2.18l8 4v9.82c0 4.42-3.58 8-8 8s-8-3.58-8-8V8.18l8-4z" /> <path d="M12 6c-2.21 0-4 1.79-4 4v6h2v-6c0-1.1.9-2 2-2s2 .9 2 2v6h2v-6c0-2.21-1.79-4-4-4z" />
+        </svg>
+       </div>
+       <div class="hidden sm:block">
+        <h1 id="site-name" class="text-white font-display font-bold text-xl leading-tight">The Digital Library</h1>
+        <p id="tagline" class="text-secondary text-xs">Your Gateway to Knowledge</p>
+       </div>
+      </div><!-- Search Bar -->
+      <div class="flex-1 max-w-2xl">
+       <div class="relative flex"><select id="search-filter" class="bg-accent text-white text-sm px-3 py-2 rounded-l-lg border-r border-primary focus:outline-none"> <option value="all">All</option> <option value="title">Title</option> <option value="author">Author</option> <option value="category">Category</option> </select> <input type="text" id="search-input" placeholder="Search books, authors, ISBN..." class="flex-1 px-4 py-2 text-gray-800 focus:outline-none min-w-0" onkeyup="handleSearch(event)"> <button onclick="performSearch()" class="bg-secondary hover:bg-yellow-500 px-4 py-2 rounded-r-lg transition">
+         <svg class="w-5 h-5 text-dark" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+         </svg></button>
+       </div>
+      </div><!-- Cart & Wishlist -->
+      <div class="flex items-center gap-3"><button onclick="navigateTo('wishlist')" class="relative text-white hover:text-secondary transition p-2">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+        </svg><span id="wishlist-count" class="absolute -top-1 -right-1 bg-secondary text-dark text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">0</span> </button> <button onclick="toggleCart()" class="relative text-white hover:text-secondary transition p-2">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg><span id="cart-count" class="absolute -top-1 -right-1 bg-secondary text-dark text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">0</span> </button>
+      </div>
+     </div><!-- Navigation -->
+     <nav class="mt-3 -mb-1 overflow-x-auto scrollbar-hide">
+      <ul class="flex gap-1 text-sm whitespace-nowrap">
+       <li><button onclick="navigateTo('home')" class="nav-link px-3 py-2 text-white hover:bg-accent rounded transition" data-page="home">Home</button></li>
+       <li><button onclick="navigateTo('categories')" class="nav-link px-3 py-2 text-white hover:bg-accent rounded transition" data-page="categories">Categories</button></li>
+       <li><button onclick="navigateTo('bestsellers')" class="nav-link px-3 py-2 text-white hover:bg-accent rounded transition" data-page="bestsellers">Best Sellers</button></li>
+       <li><button onclick="navigateTo('newarrivals')" class="nav-link px-3 py-2 text-white hover:bg-accent rounded transition" data-page="newarrivals">New Arrivals</button></li>
+       <li><button onclick="navigateTo('offers')" class="nav-link px-3 py-2 text-white hover:bg-accent rounded transition" data-page="offers">Offers</button></li>
+       <li><button onclick="navigateTo('ebooks')" class="nav-link px-3 py-2 text-white hover:bg-accent rounded transition" data-page="ebooks">E-Books</button></li>
+       <li><button onclick="navigateTo('contact')" class="nav-link px-3 py-2 text-white hover:bg-accent rounded transition" data-page="contact">Contact</button></li>
+      </ul>
+     </nav>
+    </div>
+   </header><!-- Main Content -->
+   <main id="main-content" class="flex-1"><!-- Home Page -->
+    <div id="page-home" class="page"><!-- Hero Banner -->
+     <div class="relative bg-gradient-to-r from-dark via-primary to-accent overflow-hidden">
+      <div class="absolute inset-0 opacity-10">
+       <div class="absolute inset-0" style="background-image: url('data:image/svg+xml,<svg xmlns=\" http: www.w3.org 2000 svg\ viewbox="\&quot;0" 0 100 100\>
+        <text y="\&quot;50\&quot;" font-size="\&quot;50\&quot;">
+         📖
+        </text>'); background-size: 60px; opacity: 0.3;"&gt;
+       </div>
+      </div>
+      <div class="max-w-7xl mx-auto px-4 py-12 md:py-20 relative">
+       <div class="flex flex-col md:flex-row items-center gap-8">
+        <div class="flex-1 text-center md:text-left"><span class="inline-block bg-secondary text-dark px-4 py-1 rounded-full text-sm font-semibold mb-4">🔥 Limited Time Offer</span>
+         <h2 id="banner-headline" class="text-3xl md:text-5xl font-display font-bold text-white mb-4">Summer Reading Sale</h2>
+         <p id="banner-subtext" class="text-xl text-gray-300 mb-6">Up to 50% off on bestsellers</p>
+         <div class="flex flex-col sm:flex-row gap-3 justify-center md:justify-start"><button onclick="navigateTo('offers')" class="bg-secondary hover:bg-yellow-400 text-dark font-semibold px-8 py-3 rounded-lg transition transform hover:scale-105"> Shop Now </button> <button onclick="navigateTo('categories')" class="border-2 border-white text-white hover:bg-white hover:text-dark font-semibold px-8 py-3 rounded-lg transition"> Browse Categories </button>
+         </div>
+        </div>
+        <div class="flex-shrink-0 hidden md:block">
+         <div class="relative">
+          <div class="w-64 h-80 bg-gradient-to-br from-secondary to-yellow-600 rounded-lg shadow-2xl transform rotate-3 flex items-center justify-center"><span class="text-8xl">📚</span>
+          </div>
+          <div class="absolute -bottom-4 -left-4 w-48 h-64 bg-gradient-to-br from-accent to-primary rounded-lg shadow-xl transform -rotate-6 flex items-center justify-center"><span class="text-6xl">📖</span>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div><!-- Categories Quick Access -->
+     <div class="max-w-7xl mx-auto px-4 py-10">
+      <h3 class="text-2xl font-display font-bold text-primary mb-6">Browse by Category</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4"><button onclick="filterByCategory('fiction')" class="group bg-white rounded-xl p-4 shadow-md hover:shadow-xl transition text-center">
+        <div class="w-12 h-12 mx-auto bg-red-100 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition">
+         📕
+        </div><span class="text-sm font-medium text-gray-700">Fiction</span> </button> <button onclick="filterByCategory('non-fiction')" class="group bg-white rounded-xl p-4 shadow-md hover:shadow-xl transition text-center">
+        <div class="w-12 h-12 mx-auto bg-blue-100 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition">
+         📘
+        </div><span class="text-sm font-medium text-gray-700">Non-Fiction</span> </button> <button onclick="filterByCategory('academic')" class="group bg-white rounded-xl p-4 shadow-md hover:shadow-xl transition text-center">
+        <div class="w-12 h-12 mx-auto bg-green-100 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition">
+         📗
+        </div><span class="text-sm font-medium text-gray-700">Academic</span> </button> <button onclick="filterByCategory('competitive')" class="group bg-white rounded-xl p-4 shadow-md hover:shadow-xl transition text-center">
+        <div class="w-12 h-12 mx-auto bg-purple-100 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition">
+         📙
+        </div><span class="text-sm font-medium text-gray-700">Competitive</span> </button> <button onclick="filterByCategory('children')" class="group bg-white rounded-xl p-4 shadow-md hover:shadow-xl transition text-center">
+        <div class="w-12 h-12 mx-auto bg-pink-100 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition">
+         🧒
+        </div><span class="text-sm font-medium text-gray-700">Children</span> </button> <button onclick="filterByCategory('biography')" class="group bg-white rounded-xl p-4 shadow-md hover:shadow-xl transition text-center">
+        <div class="w-12 h-12 mx-auto bg-amber-100 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition">
+         👤
+        </div><span class="text-sm font-medium text-gray-700">Biography</span> </button> <button onclick="filterByCategory('comics')" class="group bg-white rounded-xl p-4 shadow-md hover:shadow-xl transition text-center">
+        <div class="w-12 h-12 mx-auto bg-cyan-100 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition">
+         💥
+        </div><span class="text-sm font-medium text-gray-700">Comics</span> </button> <button onclick="filterByCategory('religious')" class="group bg-white rounded-xl p-4 shadow-md hover:shadow-xl transition text-center">
+        <div class="w-12 h-12 mx-auto bg-indigo-100 rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition">
+         🙏
+        </div><span class="text-sm font-medium text-gray-700">Religious</span> </button>
+      </div>
+     </div><!-- Featured Books -->
+     <div class="max-w-7xl mx-auto px-4 py-8">
+      <div class="flex justify-between items-center mb-6">
+       <h3 class="text-2xl font-display font-bold text-primary">Featured Books</h3><button onclick="navigateTo('categories')" class="text-accent hover:text-primary font-medium flex items-center gap-1"> View All 
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg></button>
+      </div>
+      <div id="featured-books" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"><!-- Books rendered here -->
+      </div>
+     </div><!-- Best Sellers Section -->
+     <div class="bg-gradient-to-r from-primary to-accent py-10">
+      <div class="max-w-7xl mx-auto px-4">
+       <div class="flex justify-between items-center mb-6">
+        <h3 class="text-2xl font-display font-bold text-white">🏆 Best Sellers</h3><button onclick="navigateTo('bestsellers')" class="text-secondary hover:text-white font-medium flex items-center gap-1"> See All 
+         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+         </svg></button>
+       </div>
+       <div id="bestseller-books" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"><!-- Bestseller books rendered here -->
+       </div>
+      </div>
+     </div><!-- New Arrivals -->
+     <div class="max-w-7xl mx-auto px-4 py-10">
+      <div class="flex justify-between items-center mb-6">
+       <h3 class="text-2xl font-display font-bold text-primary">✨ New Arrivals</h3><button onclick="navigateTo('newarrivals')" class="text-accent hover:text-primary font-medium flex items-center gap-1"> View All 
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg></button>
+      </div>
+      <div id="new-arrivals" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"><!-- New arrival books rendered here -->
+      </div>
+     </div><!-- Features Banner -->
+     <div class="bg-white py-8 border-y">
+      <div class="max-w-7xl mx-auto px-4">
+       <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div class="text-center">
+         <div class="w-14 h-14 mx-auto bg-green-100 rounded-full flex items-center justify-center mb-3">
+          <svg class="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+          </svg>
+         </div>
+         <h4 class="font-semibold text-gray-800">Free Shipping</h4>
+         <p class="text-sm text-gray-500">On orders over $35</p>
+        </div>
+        <div class="text-center">
+         <div class="w-14 h-14 mx-auto bg-blue-100 rounded-full flex items-center justify-center mb-3">
+          <svg class="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+         </div>
+         <h4 class="font-semibold text-gray-800">Secure Payment</h4>
+         <p class="text-sm text-gray-500">100% secure checkout</p>
+        </div>
+        <div class="text-center">
+         <div class="w-14 h-14 mx-auto bg-purple-100 rounded-full flex items-center justify-center mb-3">
+          <svg class="w-7 h-7 text-purple-600" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+         </div>
+         <h4 class="font-semibold text-gray-800">Easy Returns</h4>
+         <p class="text-sm text-gray-500">30-day return policy</p>
+        </div>
+        <div class="text-center">
+         <div class="w-14 h-14 mx-auto bg-orange-100 rounded-full flex items-center justify-center mb-3">
+          <svg class="w-7 h-7 text-orange-600" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+         </div>
+         <h4 class="font-semibold text-gray-800">24/7 Support</h4>
+         <p class="text-sm text-gray-500">Dedicated support</p>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- Categories Page -->
+    <div id="page-categories" class="page hidden">
+     <div class="max-w-7xl mx-auto px-4 py-8">
+      <div class="flex flex-col lg:flex-row gap-6"><!-- Filters Sidebar -->
+       <div class="lg:w-64 flex-shrink-0">
+        <div class="bg-white rounded-xl shadow-md p-5 sticky top-24">
+         <h3 class="font-bold text-lg text-primary mb-4">Filters</h3><!-- Category Filter -->
+         <div class="mb-5">
+          <h4 class="font-semibold text-gray-700 mb-2">Category</h4><select id="category-filter" onchange="applyFilters()" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none"> <option value="all">All Categories</option> <option value="fiction">Fiction</option> <option value="non-fiction">Non-Fiction</option> <option value="academic">Academic</option> <option value="competitive">Competitive Exams</option> <option value="self-help">Self-Help</option> <option value="children">Children</option> <option value="biography">Biography</option> <option value="religious">Religious</option> <option value="comics">Comics</option> <option value="ebooks">E-Books</option> </select>
+         </div><!-- Price Range -->
+         <div class="mb-5">
+          <h4 class="font-semibold text-gray-700 mb-2">Price Range</h4>
+          <div class="space-y-2"><label class="flex items-center gap-2 text-sm cursor-pointer"> <input type="radio" name="price" value="all" checked onchange="applyFilters()" class="text-primary"> <span>All Prices</span> </label> <label class="flex items-center gap-2 text-sm cursor-pointer"> <input type="radio" name="price" value="0-10" onchange="applyFilters()" class="text-primary"> <span>Under $10</span> </label> <label class="flex items-center gap-2 text-sm cursor-pointer"> <input type="radio" name="price" value="10-20" onchange="applyFilters()" class="text-primary"> <span>$10 - $20</span> </label> <label class="flex items-center gap-2 text-sm cursor-pointer"> <input type="radio" name="price" value="20-30" onchange="applyFilters()" class="text-primary"> <span>$20 - $30</span> </label> <label class="flex items-center gap-2 text-sm cursor-pointer"> <input type="radio" name="price" value="30+" onchange="applyFilters()" class="text-primary"> <span>$30 &amp; Above</span> </label>
+          </div>
+         </div><!-- Rating Filter -->
+         <div class="mb-5">
+          <h4 class="font-semibold text-gray-700 mb-2">Rating</h4>
+          <div class="space-y-2"><label class="flex items-center gap-2 text-sm cursor-pointer"> <input type="radio" name="rating" value="all" checked onchange="applyFilters()" class="text-primary"> <span>All Ratings</span> </label> <label class="flex items-center gap-2 text-sm cursor-pointer"> <input type="radio" name="rating" value="4" onchange="applyFilters()" class="text-primary"> <span>4★ &amp; Above</span> </label> <label class="flex items-center gap-2 text-sm cursor-pointer"> <input type="radio" name="rating" value="3" onchange="applyFilters()" class="text-primary"> <span>3★ &amp; Above</span> </label>
+          </div>
+         </div><button onclick="clearFilters()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 rounded-lg text-sm font-medium transition"> Clear All Filters </button>
+        </div>
+       </div><!-- Books Grid -->
+       <div class="flex-1">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+         <h2 class="text-2xl font-display font-bold text-primary">All Books</h2>
+         <div class="flex items-center gap-3"><span class="text-sm text-gray-500" id="results-count">Showing 0 books</span> <select id="sort-filter" onchange="applyFilters()" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none"> <option value="featured">Featured</option> <option value="price-low">Price: Low to High</option> <option value="price-high">Price: High to Low</option> <option value="rating">Highest Rated</option> <option value="newest">Newest First</option> </select>
+         </div>
+        </div>
+        <div id="books-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"><!-- Books rendered here -->
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- Bestsellers Page -->
+    <div id="page-bestsellers" class="page hidden">
+     <div class="max-w-7xl mx-auto px-4 py-8">
+      <h2 class="text-3xl font-display font-bold text-primary mb-2">🏆 Best Sellers</h2>
+      <p class="text-gray-600 mb-6">Our most popular books loved by readers</p>
+      <div id="bestsellers-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"><!-- Bestsellers rendered here -->
+      </div>
+     </div>
+    </div><!-- New Arrivals Page -->
+    <div id="page-newarrivals" class="page hidden">
+     <div class="max-w-7xl mx-auto px-4 py-8">
+      <h2 class="text-3xl font-display font-bold text-primary mb-2">✨ New Arrivals</h2>
+      <p class="text-gray-600 mb-6">Fresh off the press - discover our latest additions</p>
+      <div id="newarrivals-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"><!-- New arrivals rendered here -->
+      </div>
+     </div>
+    </div><!-- Offers Page -->
+    <div id="page-offers" class="page hidden">
+     <div class="bg-gradient-to-r from-red-500 to-orange-500 py-10 mb-8">
+      <div class="max-w-7xl mx-auto px-4 text-center text-white">
+       <h2 class="text-4xl font-display font-bold mb-2">🔥 Special Offers</h2>
+       <p class="text-xl">Up to 50% off on selected titles</p>
+      </div>
+     </div>
+     <div class="max-w-7xl mx-auto px-4 pb-8">
+      <div id="offers-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"><!-- Offer books rendered here -->
+      </div>
+     </div>
+    </div><!-- E-Books Page -->
+    <div id="page-ebooks" class="page hidden">
+     <div class="max-w-7xl mx-auto px-4 py-8">
+      <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 mb-8 text-white">
+       <h2 class="text-3xl font-display font-bold mb-2">📱 E-Books Collection</h2>
+       <p class="text-lg opacity-90">Instant delivery • Read anywhere • No shipping needed</p>
+      </div>
+      <div id="ebooks-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"><!-- E-books rendered here -->
+      </div>
+     </div>
+    </div><!-- Contact Page -->
+    <div id="page-contact" class="page hidden">
+     <div class="max-w-4xl mx-auto px-4 py-8">
+      <h2 class="text-3xl font-display font-bold text-primary mb-6 text-center">Contact Us</h2>
+      <div class="grid md:grid-cols-2 gap-8">
+       <div class="bg-white rounded-xl shadow-md p-6">
+        <h3 class="font-bold text-lg mb-4">Send us a Message</h3>
+        <form onsubmit="handleContactForm(event)" class="space-y-4">
+         <div><label class="block text-sm font-medium text-gray-700 mb-1" for="contact-name">Name</label> <input type="text" id="contact-name" required class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none">
+         </div>
+         <div><label class="block text-sm font-medium text-gray-700 mb-1" for="contact-email">Email</label> <input type="email" id="contact-email" required class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none">
+         </div>
+         <div><label class="block text-sm font-medium text-gray-700 mb-1" for="contact-subject">Subject</label> <input type="text" id="contact-subject" required class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none">
+         </div>
+         <div><label class="block text-sm font-medium text-gray-700 mb-1" for="contact-message">Message</label> <textarea id="contact-message" rows="4" required class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none"></textarea>
+         </div><button type="submit" class="w-full bg-primary hover:bg-accent text-white font-semibold py-3 rounded-lg transition"> Send Message </button>
+        </form>
+       </div>
+       <div class="space-y-6">
+        <div class="bg-white rounded-xl shadow-md p-6">
+         <h3 class="font-bold text-lg mb-4">Get in Touch</h3>
+         <div class="space-y-4">
+          <div class="flex items-start gap-3">
+           <div class="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
+            <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+           </div>
+           <div>
+            <h4 class="font-medium">Address</h4>
+            <p class="text-sm text-gray-600">123 Book Street, Reading City, RC 12345</p>
+           </div>
+          </div>
+          <div class="flex items-start gap-3">
+           <div class="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
+            <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+           </div>
+           <div>
+            <h4 class="font-medium">Email</h4>
+            <p class="text-sm text-gray-600">support@thedigitallibrary.com</p>
+           </div>
+          </div>
+          <div class="flex items-start gap-3">
+           <div class="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
+            <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+            </svg>
+           </div>
+           <div>
+            <h4 class="font-medium">Phone</h4>
+            <p class="text-sm text-gray-600">+1 (555) 123-4567</p>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="bg-white rounded-xl shadow-md p-6">
+         <h3 class="font-bold text-lg mb-4">Business Hours</h3>
+         <div class="space-y-2 text-sm">
+          <div class="flex justify-between"><span class="text-gray-600">Monday - Friday</span> <span class="font-medium">9:00 AM - 8:00 PM</span>
+          </div>
+          <div class="flex justify-between"><span class="text-gray-600">Saturday</span> <span class="font-medium">10:00 AM - 6:00 PM</span>
+          </div>
+          <div class="flex justify-between"><span class="text-gray-600">Sunday</span> <span class="font-medium">Closed</span>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- Wishlist Page -->
+    <div id="page-wishlist" class="page hidden">
+     <div class="max-w-7xl mx-auto px-4 py-8">
+      <h2 class="text-3xl font-display font-bold text-primary mb-6">❤️ My Wishlist</h2>
+      <div id="wishlist-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"><!-- Wishlist items rendered here -->
+      </div>
+      <div id="wishlist-empty" class="hidden text-center py-16">
+       <div class="text-6xl mb-4">
+        💔
+       </div>
+       <h3 class="text-xl font-semibold text-gray-700 mb-2">Your wishlist is empty</h3>
+       <p class="text-gray-500 mb-4">Save books you love for later!</p><button onclick="navigateTo('categories')" class="bg-primary hover:bg-accent text-white font-semibold px-6 py-2 rounded-lg transition"> Browse Books </button>
+      </div>
+     </div>
+    </div><!-- Book Detail Page -->
+    <div id="page-book-detail" class="page hidden">
+     <div class="max-w-6xl mx-auto px-4 py-8">
+      <div id="book-detail-content"><!-- Book detail rendered here -->
+      </div>
+     </div>
+    </div><!-- Checkout Page -->
+    <div id="page-checkout" class="page hidden">
+     <div class="max-w-4xl mx-auto px-4 py-8">
+      <h2 class="text-3xl font-display font-bold text-primary mb-6">Checkout</h2>
+      <div class="grid lg:grid-cols-3 gap-6">
+       <div class="lg:col-span-2 space-y-6"><!-- Shipping Address -->
+        <div class="bg-white rounded-xl shadow-md p-6">
+         <h3 class="font-bold text-lg mb-4">📍 Shipping Address</h3>
+         <form id="checkout-form" class="space-y-4">
+          <div class="grid sm:grid-cols-2 gap-4">
+           <div><label class="block text-sm font-medium text-gray-700 mb-1" for="checkout-fname">First Name</label> <input type="text" id="checkout-fname" required class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none">
+           </div>
+           <div><label class="block text-sm font-medium text-gray-700 mb-1" for="checkout-lname">Last Name</label> <input type="text" id="checkout-lname" required class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none">
+           </div>
+          </div>
+          <div><label class="block text-sm font-medium text-gray-700 mb-1" for="checkout-address">Address</label> <input type="text" id="checkout-address" required class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none">
+          </div>
+          <div class="grid sm:grid-cols-3 gap-4">
+           <div><label class="block text-sm font-medium text-gray-700 mb-1" for="checkout-city">City</label> <input type="text" id="checkout-city" required class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none">
+           </div>
+           <div><label class="block text-sm font-medium text-gray-700 mb-1" for="checkout-state">State</label> <input type="text" id="checkout-state" required class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none">
+           </div>
+           <div><label class="block text-sm font-medium text-gray-700 mb-1" for="checkout-zip">ZIP Code</label> <input type="text" id="checkout-zip" required class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none">
+           </div>
+          </div>
+          <div><label class="block text-sm font-medium text-gray-700 mb-1" for="checkout-phone">Phone</label> <input type="tel" id="checkout-phone" required class="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none">
+          </div>
+         </form>
+        </div><!-- Payment Method -->
+        <div class="bg-white rounded-xl shadow-md p-6">
+         <h3 class="font-bold text-lg mb-4">💳 Payment Method</h3>
+         <div class="space-y-3"><label class="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition"> <input type="radio" name="payment" value="card" checked class="text-primary"> <span class="flex items-center gap-2"> <span class="text-xl">💳</span> <span>Credit/Debit Card</span> </span> </label> <label class="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition"> <input type="radio" name="payment" value="upi" class="text-primary"> <span class="flex items-center gap-2"> <span class="text-xl">📱</span> <span>UPI (Google Pay, PhonePe, Paytm)</span> </span> </label> <label class="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition"> <input type="radio" name="payment" value="netbanking" class="text-primary"> <span class="flex items-center gap-2"> <span class="text-xl">🏦</span> <span>Net Banking</span> </span> </label> <label class="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition"> <input type="radio" name="payment" value="cod" class="text-primary"> <span class="flex items-center gap-2"> <span class="text-xl">💵</span> <span>Cash on Delivery</span> </span> </label> <label class="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition"> <input type="radio" name="payment" value="emi" class="text-primary"> <span class="flex items-center gap-2"> <span class="text-xl">📊</span> <span>EMI (No Cost EMI Available)</span> </span> </label>
+         </div>
+         <div class="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-800"><strong>Demo Mode:</strong> This is a sample checkout. No actual payment will be processed.
+         </div>
+        </div>
+       </div><!-- Order Summary -->
+       <div class="lg:col-span-1">
+        <div class="bg-white rounded-xl shadow-md p-6 sticky top-24">
+         <h3 class="font-bold text-lg mb-4">Order Summary</h3>
+         <div id="checkout-items" class="space-y-3 mb-4 max-h-60 overflow-y-auto"><!-- Checkout items rendered here -->
+         </div>
+         <div class="border-t pt-4 space-y-2 text-sm">
+          <div class="flex justify-between"><span class="text-gray-600">Subtotal</span> <span id="checkout-subtotal">$0.00</span>
+          </div>
+          <div class="flex justify-between"><span class="text-gray-600">Shipping</span> <span id="checkout-shipping">$0.00</span>
+          </div>
+          <div class="flex justify-between"><span class="text-gray-600">Tax</span> <span id="checkout-tax">$0.00</span>
+          </div>
+          <div class="flex justify-between text-lg font-bold pt-2 border-t"><span>Total</span> <span id="checkout-total" class="text-primary">$0.00</span>
+          </div>
+         </div><button onclick="placeOrder()" class="w-full bg-secondary hover:bg-yellow-500 text-dark font-bold py-3 rounded-lg mt-4 transition transform hover:scale-105"> Place Order </button>
+         <p class="text-xs text-gray-500 text-center mt-3">🔒 Your payment information is secure</p>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- Order Success Page -->
+    <div id="page-order-success" class="page hidden">
+     <div class="max-w-2xl mx-auto px-4 py-16 text-center">
+      <div class="bg-white rounded-2xl shadow-xl p-8">
+       <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+        <svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+       </div>
+       <h2 class="text-3xl font-display font-bold text-primary mb-4">Order Placed Successfully!</h2>
+       <p class="text-gray-600 mb-2">Thank you for your purchase.</p>
+       <p class="text-gray-600 mb-6">Order ID: <span id="order-id" class="font-mono font-bold text-primary">#DL000000</span></p>
+       <div class="bg-gray-50 rounded-lg p-4 mb-6 text-left">
+        <h4 class="font-semibold mb-2">What's next?</h4>
+        <ul class="text-sm text-gray-600 space-y-1">
+         <li>✅ You will receive an order confirmation email</li>
+         <li>📦 Your order will be shipped within 2-3 business days</li>
+         <li>🚚 Track your order in the Orders section</li>
+        </ul>
+       </div>
+       <div class="flex flex-col sm:flex-row gap-3 justify-center"><button onclick="navigateTo('home')" class="bg-primary hover:bg-accent text-white font-semibold px-6 py-3 rounded-lg transition"> Continue Shopping </button> <button onclick="showToast('Order tracking feature coming soon!')" class="border-2 border-primary text-primary hover:bg-primary hover:text-white font-semibold px-6 py-3 rounded-lg transition"> Track Order </button>
+       </div>
+      </div>
+     </div>
+    </div>
+   </main><!-- Cart Sidebar -->
+   <div id="cart-sidebar" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50" onclick="toggleCart()"></div>
+    <div class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl animate-slideIn flex flex-col">
+     <div class="p-4 border-b flex justify-between items-center bg-primary text-white">
+      <h3 class="font-bold text-lg">🛒 Shopping Cart</h3><button onclick="toggleCart()" class="p-1 hover:bg-accent rounded transition">
+       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+       </svg></button>
+     </div>
+     <div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-4"><!-- Cart items rendered here -->
+     </div>
+     <div id="cart-empty" class="flex-1 flex items-center justify-center hidden">
+      <div class="text-center">
+       <div class="text-6xl mb-4">
+        🛒
+       </div>
+       <p class="text-gray-500">Your cart is empty</p><button onclick="toggleCart(); navigateTo('categories')" class="mt-4 text-primary font-semibold hover:underline"> Start Shopping </button>
+      </div>
+     </div>
+     <div id="cart-footer" class="border-t p-4 bg-gray-50"><!-- Coupon -->
+      <div class="flex gap-2 mb-4"><input type="text" id="coupon-input" placeholder="Enter coupon code" class="flex-1 border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none"> <button onclick="applyCoupon()" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg text-sm font-medium transition"> Apply </button>
+      </div>
+      <div id="coupon-message" class="hidden text-sm text-green-600 mb-2"></div>
+      <div class="space-y-2 mb-4">
+       <div class="flex justify-between text-sm"><span class="text-gray-600">Subtotal</span> <span id="cart-subtotal">$0.00</span>
+       </div>
+       <div id="discount-row" class="hidden flex justify-between text-sm text-green-600"><span>Discount</span> <span id="cart-discount">-$0.00</span>
+       </div>
+       <div class="flex justify-between font-bold text-lg"><span>Total</span> <span id="cart-total" class="text-primary">$0.00</span>
+       </div>
+      </div><button onclick="proceedToCheckout()" class="w-full bg-secondary hover:bg-yellow-500 text-dark font-bold py-3 rounded-lg transition transform hover:scale-105"> Proceed to Checkout </button>
+     </div>
+    </div>
+   </div><!-- Auth Modal -->
+   <div id="auth-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50" onclick="closeAuth()"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4">
+     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-fadeIn">
+      <div class="p-6">
+       <div class="flex justify-between items-center mb-6">
+        <h3 id="auth-title" class="text-2xl font-display font-bold text-primary">Sign In</h3><button onclick="closeAuth()" class="p-1 hover:bg-gray-100 rounded transition">
+         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+         </svg></button>
+       </div><!-- Login Form -->
+       <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div><label class="block text-sm font-medium text-gray-700 mb-1" for="login-email">Email</label> <input type="email" id="login-email" required class="w-full border rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none">
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1" for="login-password">Password</label> <input type="password" id="login-password" required class="w-full border rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none">
+        </div>
+        <div class="flex justify-between items-center text-sm"><label class="flex items-center gap-2 cursor-pointer"> <input type="checkbox" class="text-primary rounded"> <span>Remember me</span> </label> <button type="button" onclick="showAuth('forgot')" class="text-primary hover:underline">Forgot Password?</button>
+        </div><button type="submit" class="w-full bg-primary hover:bg-accent text-white font-semibold py-3 rounded-lg transition"> Sign In </button>
+        <p class="text-center text-sm text-gray-600">Don't have an account? <button type="button" onclick="showAuth('register')" class="text-primary font-semibold hover:underline">Register</button></p>
+       </form><!-- Register Form -->
+       <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+        <div class="grid grid-cols-2 gap-4">
+         <div><label class="block text-sm font-medium text-gray-700 mb-1" for="reg-fname">First Name</label> <input type="text" id="reg-fname" required class="w-full border rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none">
+         </div>
+         <div><label class="block text-sm font-medium text-gray-700 mb-1" for="reg-lname">Last Name</label> <input type="text" id="reg-lname" required class="w-full border rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none">
+         </div>
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1" for="reg-email">Email</label> <input type="email" id="reg-email" required class="w-full border rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none">
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1" for="reg-password">Password</label> <input type="password" id="reg-password" required minlength="6" class="w-full border rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none">
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1" for="reg-confirm">Confirm Password</label> <input type="password" id="reg-confirm" required class="w-full border rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none">
+        </div><button type="submit" class="w-full bg-primary hover:bg-accent text-white font-semibold py-3 rounded-lg transition"> Create Account </button>
+        <p class="text-center text-sm text-gray-600">Already have an account? <button type="button" onclick="showAuth('login')" class="text-primary font-semibold hover:underline">Sign In</button></p>
+       </form><!-- Forgot Password Form -->
+       <form id="forgot-form" onsubmit="handleForgotPassword(event)" class="space-y-4 hidden">
+        <p class="text-gray-600 text-sm">Enter your email address and we'll send you a link to reset your password.</p>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1" for="forgot-email">Email</label> <input type="email" id="forgot-email" required class="w-full border rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary focus:outline-none">
+        </div><button type="submit" class="w-full bg-primary hover:bg-accent text-white font-semibold py-3 rounded-lg transition"> Send Reset Link </button>
+        <p class="text-center text-sm text-gray-600">Remember your password? <button type="button" onclick="showAuth('login')" class="text-primary font-semibold hover:underline">Sign In</button></p>
+       </form>
+      </div>
+     </div>
+    </div>
+   </div><!-- Toast Notification -->
+   <div id="toast" class="fixed bottom-4 right-4 z-50 hidden">
+    <div class="bg-gray-800 text-white px-6 py-3 rounded-lg shadow-xl flex items-center gap-3 animate-slideIn"><span id="toast-icon">✓</span> <span id="toast-message">Item added to cart</span>
+    </div>
+   </div><!-- Footer -->
+   <footer class="bg-dark text-white mt-auto">
+    <div class="max-w-7xl mx-auto px-4 py-10">
+     <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+      <div>
+       <div class="flex items-center gap-2 mb-4">
+        <div class="w-8 h-8 bg-secondary rounded-lg flex items-center justify-center"><span class="text-dark text-lg">📚</span>
+        </div><span class="font-display font-bold">The Digital Library</span>
+       </div>
+       <p class="text-sm text-gray-400">Your gateway to knowledge. Discover millions of books at your fingertips.</p>
+      </div>
+      <div>
+       <h4 class="font-semibold mb-4">Quick Links</h4>
+       <ul class="space-y-2 text-sm text-gray-400">
+        <li><button onclick="navigateTo('home')" class="hover:text-secondary transition">Home</button></li>
+        <li><button onclick="navigateTo('categories')" class="hover:text-secondary transition">Categories</button></li>
+        <li><button onclick="navigateTo('bestsellers')" class="hover:text-secondary transition">Best Sellers</button></li>
+        <li><button onclick="navigateTo('offers')" class="hover:text-secondary transition">Special Offers</button></li>
+       </ul>
+      </div>
+      <div>
+       <h4 class="font-semibold mb-4">Customer Service</h4>
+       <ul class="space-y-2 text-sm text-gray-400">
+        <li><button onclick="navigateTo('contact')" class="hover:text-secondary transition">Contact Us</button></li>
+        <li><button onclick="showToast('FAQ page coming soon!')" class="hover:text-secondary transition">FAQs</button></li>
+        <li><button onclick="showToast('Shipping info coming soon!')" class="hover:text-secondary transition">Shipping Info</button></li>
+        <li><button onclick="showToast('Returns policy coming soon!')" class="hover:text-secondary transition">Returns</button></li>
+       </ul>
+      </div>
+      <div>
+       <h4 class="font-semibold mb-4">Legal</h4>
+       <ul class="space-y-2 text-sm text-gray-400">
+        <li><button onclick="showToast('Privacy policy coming soon!')" class="hover:text-secondary transition">Privacy Policy</button></li>
+        <li><button onclick="showToast('Terms of service coming soon!')" class="hover:text-secondary transition">Terms of Service</button></li>
+        <li><button onclick="showToast('Cookie policy coming soon!')" class="hover:text-secondary transition">Cookie Policy</button></li>
+       </ul>
+      </div>
+     </div>
+     <div class="border-t border-gray-700 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+      <p class="text-sm text-gray-400">© 2024 The Digital Library. All rights reserved.</p>
+      <div class="flex gap-4"><a href="#" class="w-10 h-10 bg-gray-700 hover:bg-secondary rounded-full flex items-center justify-center transition"> <span class="text-lg">📘</span> </a> <a href="#" class="w-10 h-10 bg-gray-700 hover:bg-secondary rounded-full flex items-center justify-center transition"> <span class="text-lg">🐦</span> </a> <a href="#" class="w-10 h-10 bg-gray-700 hover:bg-secondary rounded-full flex items-center justify-center transition"> <span class="text-lg">📷</span> </a> <a href="#" class="w-10 h-10 bg-gray-700 hover:bg-secondary rounded-full flex items-center justify-center transition"> <span class="text-lg">▶️</span> </a>
+      </div>
+     </div>
+    </div>
+   </footer>
+  </div>
+  <script>
+    // ===== DATA =====
+    const booksData = [
+      { id: 'b1', title: 'The Midnight Library', author: 'Matt Haig', category: 'fiction', price: 14.99, originalPrice: 19.99, rating: 4.5, reviews: 2847, stock: 50, bestseller: true, newArrival: false, offer: true, ebook: false, emoji: '📕', desc: 'A novel about all the choices that go into a life well lived.' },
+      { id: 'b2', title: 'Atomic Habits', author: 'James Clear', category: 'self-help', price: 16.99, originalPrice: 24.99, rating: 4.8, reviews: 5632, stock: 120, bestseller: true, newArrival: false, offer: true, ebook: true, emoji: '📗', desc: 'An easy & proven way to build good habits & break bad ones.' },
+      { id: 'b3', title: 'Where the Crawdads Sing', author: 'Delia Owens', category: 'fiction', price: 12.99, originalPrice: 17.99, rating: 4.7, reviews: 4521, stock: 85, bestseller: true, newArrival: false, offer: false, ebook: false, emoji: '📕', desc: 'A coming-of-age murder mystery set in the marshlands.' },
+      { id: 'b4', title: 'Educated', author: 'Tara Westover', category: 'biography', price: 15.99, originalPrice: 18.99, rating: 4.6, reviews: 3298, stock: 65, bestseller: true, newArrival: false, offer: false, ebook: true, emoji: '📘', desc: 'A memoir about the transformative power of education.' },
+      { id: 'b5', title: 'The Psychology of Money', author: 'Morgan Housel', category: 'non-fiction', price: 13.99, originalPrice: 19.99, rating: 4.7, reviews: 2156, stock: 95, bestseller: false, newArrival: true, offer: true, ebook: true, emoji: '📙', desc: 'Timeless lessons on wealth, greed, and happiness.' },
+      { id: 'b6', title: 'Project Hail Mary', author: 'Andy Weir', category: 'fiction', price: 18.99, originalPrice: 27.99, rating: 4.9, reviews: 1876, stock: 40, bestseller: false, newArrival: true, offer: true, ebook: false, emoji: '📕', desc: 'A lone astronaut must save Earth from disaster.' },
+      { id: 'b7', title: 'The Very Hungry Caterpillar', author: 'Eric Carle', category: 'children', price: 7.99, originalPrice: 9.99, rating: 4.8, reviews: 8945, stock: 200, bestseller: true, newArrival: false, offer: false, ebook: false, emoji: '🐛', desc: 'A classic children\'s book about growth and transformation.' },
+      { id: 'b8', title: 'Sapiens', author: 'Yuval Noah Harari', category: 'non-fiction', price: 17.99, originalPrice: 24.99, rating: 4.6, reviews: 6234, stock: 75, bestseller: true, newArrival: false, offer: true, ebook: true, emoji: '📘', desc: 'A brief history of humankind.' },
+      { id: 'b9', title: 'The Alchemist', author: 'Paulo Coelho', category: 'fiction', price: 11.99, originalPrice: 15.99, rating: 4.5, reviews: 9876, stock: 150, bestseller: true, newArrival: false, offer: false, ebook: true, emoji: '📕', desc: 'A magical story about following your dreams.' },
+      { id: 'b10', title: 'Cracking the Coding Interview', author: 'Gayle McDowell', category: 'competitive', price: 29.99, originalPrice: 39.99, rating: 4.7, reviews: 3421, stock: 55, bestseller: false, newArrival: false, offer: true, ebook: true, emoji: '💻', desc: '189 programming questions and solutions.' },
+      { id: 'b11', title: 'Harry Potter Box Set', author: 'J.K. Rowling', category: 'fiction', price: 49.99, originalPrice: 79.99, rating: 4.9, reviews: 12543, stock: 30, bestseller: true, newArrival: false, offer: true, ebook: false, emoji: '⚡', desc: 'The complete collection of Harry Potter books.' },
+      { id: 'b12', title: 'The Bhagavad Gita', author: 'Eknath Easwaran', category: 'religious', price: 12.99, originalPrice: 16.99, rating: 4.8, reviews: 4567, stock: 80, bestseller: false, newArrival: false, offer: false, ebook: true, emoji: '🙏', desc: 'Classic spiritual text with modern translation.' },
+      { id: 'b13', title: 'Maus', author: 'Art Spiegelman', category: 'comics', price: 19.99, originalPrice: 24.99, rating: 4.8, reviews: 2134, stock: 45, bestseller: false, newArrival: false, offer: false, ebook: false, emoji: '🐭', desc: 'A Pulitzer Prize-winning graphic novel about the Holocaust.' },
+      { id: 'b14', title: 'NCERT Physics Class 12', author: 'NCERT', category: 'academic', price: 8.99, originalPrice: 12.99, rating: 4.4, reviews: 1876, stock: 250, bestseller: false, newArrival: true, offer: false, ebook: true, emoji: '⚛️', desc: 'Standard physics textbook for Class 12 students.' },
+      { id: 'b15', title: 'Steve Jobs', author: 'Walter Isaacson', category: 'biography', price: 16.99, originalPrice: 22.99, rating: 4.6, reviews: 5678, stock: 60, bestseller: false, newArrival: false, offer: true, ebook: true, emoji: '🍎', desc: 'The exclusive biography of Apple\'s visionary founder.' },
+      { id: 'b16', title: 'Diary of a Wimpy Kid', author: 'Jeff Kinney', category: 'children', price: 9.99, originalPrice: 13.99, rating: 4.7, reviews: 7654, stock: 180, bestseller: true, newArrival: false, offer: false, ebook: false, emoji: '📓', desc: 'Hilarious illustrated diary of middle school life.' },
+      { id: 'b17', title: 'Thinking, Fast and Slow', author: 'Daniel Kahneman', category: 'non-fiction', price: 15.99, originalPrice: 22.99, rating: 4.5, reviews: 4321, stock: 70, bestseller: false, newArrival: true, offer: true, ebook: true, emoji: '🧠', desc: 'Explore the two systems that drive the way we think.' },
+      { id: 'b18', title: 'Watchmen', author: 'Alan Moore', category: 'comics', price: 21.99, originalPrice: 29.99, rating: 4.7, reviews: 3456, stock: 35, bestseller: false, newArrival: false, offer: true, ebook: false, emoji: '⌚', desc: 'Groundbreaking superhero graphic novel.' },
+      { id: 'b19', title: 'The 7 Habits of Highly Effective People', author: 'Stephen Covey', category: 'self-help', price: 14.99, originalPrice: 19.99, rating: 4.6, reviews: 8765, stock: 90, bestseller: true, newArrival: false, offer: false, ebook: true, emoji: '✅', desc: 'Powerful lessons in personal change.' },
+      { id: 'b20', title: 'A Brief History of Time', author: 'Stephen Hawking', category: 'non-fiction', price: 13.99, originalPrice: 18.99, rating: 4.5, reviews: 5432, stock: 65, bestseller: false, newArrival: true, offer: false, ebook: true, emoji: '🌌', desc: 'From the Big Bang to black holes.' }
+    ];
+
+    // ===== STATE =====
+    let cart = [];
+    let wishlist = [];
+    let currentPage = 'home';
+    let appliedCoupon = null;
+    let currentUser = null;
+    let dataRecords = [];
+
+    // ===== CONFIG =====
+    const defaultConfig = {
+      site_name: 'The Digital Library',
+      tagline: 'Your Gateway to Knowledge',
+      banner_headline: 'Summer Reading Sale',
+      banner_subtext: 'Up to 50% off on bestsellers',
+      primary_color: '#1e3a5f',
+      secondary_color: '#c9a227',
+      text_color: '#1f2937',
+      surface_color: '#f8f6f3',
+      accent_color: '#2d5a87',
+      font_family: 'Inter',
+      font_size: 16
+    };
+
+    let config = { ...defaultConfig };
+
+    // ===== SDK INITIALIZATION =====
+    async function initSDKs() {
+      // Element SDK
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (newConfig) => {
+            config = { ...config, ...newConfig };
+            applyConfig();
+          },
+          mapToCapabilities: (cfg) => ({
+            recolorables: [
+              { get: () => cfg.primary_color || defaultConfig.primary_color, set: (v) => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); } },
+              { get: () => cfg.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+              { get: () => cfg.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+              { get: () => cfg.secondary_color || defaultConfig.secondary_color, set: (v) => { config.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); } },
+              { get: () => cfg.accent_color || defaultConfig.accent_color, set: (v) => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); } }
+            ],
+            borderables: [],
+            fontEditable: { get: () => cfg.font_family || defaultConfig.font_family, set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+            fontSizeable: { get: () => cfg.font_size || defaultConfig.font_size, set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+          }),
+          mapToEditPanelValues: (cfg) => new Map([
+            ['site_name', cfg.site_name || defaultConfig.site_name],
+            ['tagline', cfg.tagline || defaultConfig.tagline],
+            ['banner_headline', cfg.banner_headline || defaultConfig.banner_headline],
+            ['banner_subtext', cfg.banner_subtext || defaultConfig.banner_subtext]
+          ])
+        });
+      }
+
+      // Data SDK
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init({
+          onDataChanged: (data) => {
+            dataRecords = data;
+            loadCartFromData();
+            loadWishlistFromData();
+          }
+        });
+        if (!result.isOk) {
+          console.error('Failed to initialize Data SDK');
+        }
+      }
+    }
+
+    function applyConfig() {
+      document.getElementById('site-name').textContent = config.site_name || defaultConfig.site_name;
+      document.getElementById('tagline').textContent = config.tagline || defaultConfig.tagline;
+      document.getElementById('banner-headline').textContent = config.banner_headline || defaultConfig.banner_headline;
+      document.getElementById('banner-subtext').textContent = config.banner_subtext || defaultConfig.banner_subtext;
+      
+      const fontFamily = config.font_family || defaultConfig.font_family;
+      document.body.style.fontFamily = `${fontFamily}, Inter, sans-serif`;
+      
+      const fontSize = config.font_size || defaultConfig.font_size;
+      document.body.style.fontSize = `${fontSize}px`;
+    }
+
+    // ===== DATA PERSISTENCE =====
+    function loadCartFromData() {
+      cart = dataRecords.filter(r => r.type === 'cart').map(r => ({
+        ...r,
+        book: booksData.find(b => b.id === r.bookId)
+      })).filter(r => r.book);
+      updateCartUI();
+    }
+
+    function loadWishlistFromData() {
+      wishlist = dataRecords.filter(r => r.type === 'wishlist').map(r => r.bookId);
+      updateWishlistUI();
+    }
+
+    async function addToCartData(book, quantity = 1) {
+      if (dataRecords.length >= 999) {
+        showToast('Storage limit reached!', '⚠️');
+        return;
+      }
+      const existing = dataRecords.find(r => r.type === 'cart' && r.bookId === book.id);
+      if (existing) {
+        existing.quantity = (existing.quantity || 1) + quantity;
+        const result = await window.dataSdk.update(existing);
+        if (!result.isOk) showToast('Error updating cart', '❌');
+      } else {
+        const result = await window.dataSdk.create({
+          type: 'cart',
+          bookId: book.id,
+          title: book.title,
+          author: book.author,
+          price: book.price,
+          quantity: quantity,
+          createdAt: new Date().toISOString()
+        });
+        if (!result.isOk) showToast('Error adding to cart', '❌');
+      }
+    }
+
+    async function removeFromCartData(bookId) {
+      const record = dataRecords.find(r => r.type === 'cart' && r.bookId === bookId);
+      if (record) {
+        const result = await window.dataSdk.delete(record);
+        if (!result.isOk) showToast('Error removing from cart', '❌');
+      }
+    }
+
+    async function updateCartQuantityData(bookId, quantity) {
+      const record = dataRecords.find(r => r.type === 'cart' && r.bookId === bookId);
+      if (record) {
+        if (quantity <= 0) {
+          await removeFromCartData(bookId);
+        } else {
+          record.quantity = quantity;
+          const result = await window.dataSdk.update(record);
+          if (!result.isOk) showToast('Error updating quantity', '❌');
+        }
+      }
+    }
+
+    async function toggleWishlistData(bookId) {
+      const existing = dataRecords.find(r => r.type === 'wishlist' && r.bookId === bookId);
+      if (existing) {
+        const result = await window.dataSdk.delete(existing);
+        if (result.isOk) showToast('Removed from wishlist', '💔');
+      } else {
+        if (dataRecords.length >= 999) {
+          showToast('Storage limit reached!', '⚠️');
+          return;
+        }
+        const book = booksData.find(b => b.id === bookId);
+        const result = await window.dataSdk.create({
+          type: 'wishlist',
+          bookId: bookId,
+          title: book?.title || '',
+          createdAt: new Date().toISOString()
+        });
+        if (result.isOk) showToast('Added to wishlist', '❤️');
+      }
+    }
+
+    async function clearCartData() {
+      const cartItems = dataRecords.filter(r => r.type === 'cart');
+      for (const item of cartItems) {
+        await window.dataSdk.delete(item);
+      }
+    }
+
+    // ===== NAVIGATION =====
+    function navigateTo(page) {
+      currentPage = page;
+      document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+      const pageEl = document.getElementById(`page-${page}`);
+      if (pageEl) {
+        pageEl.classList.remove('hidden');
+      }
+      
+      document.querySelectorAll('.nav-link').forEach(link => {
+        link.classList.remove('bg-accent');
+        if (link.dataset.page === page) {
+          link.classList.add('bg-accent');
+        }
+      });
+
+      window.scrollTo(0, 0);
+
+      if (page === 'categories') renderBooksGrid(booksData);
+      if (page === 'bestsellers') renderBestsellersPage();
+      if (page === 'newarrivals') renderNewArrivalsPage();
+      if (page === 'offers') renderOffersPage();
+      if (page === 'ebooks') renderEbooksPage();
+      if (page === 'wishlist') renderWishlistPage();
+    }
+
+    // ===== BOOK RENDERING =====
+    function createBookCard(book, showBadges = true) {
+      const isWishlisted = wishlist.includes(book.id);
+      const discount = Math.round((1 - book.price / book.originalPrice) * 100);
+      
+      return `
+        <div class="book-card bg-white rounded-xl shadow-md overflow-hidden cursor-pointer group" onclick="showBookDetail('${book.id}')">
+          <div class="relative">
+            <div class="aspect-[3/4] bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center text-6xl group-hover:scale-105 transition-transform">
+              ${book.emoji}
+            </div>
+            ${showBadges && book.bestseller ? '<span class="absolute top-2 left-2 bg-yellow-400 text-xs font-bold px-2 py-1 rounded">🏆 Bestseller</span>' : ''}
+            ${showBadges && book.newArrival ? '<span class="absolute top-2 left-2 bg-green-400 text-xs font-bold px-2 py-1 rounded">✨ New</span>' : ''}
+            ${showBadges && book.offer && discount > 0 ? `<span class="absolute top-2 right-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded">-${discount}%</span>` : ''}
+            <button onclick="event.stopPropagation(); toggleWishlist('${book.id}')" class="absolute bottom-2 right-2 w-8 h-8 bg-white rounded-full shadow-md flex items-center justify-center hover:scale-110 transition">
+              ${isWishlisted ? '❤️' : '🤍'}
+            </button>
+          </div>
+          <div class="p-3">
+            <h4 class="font-semibold text-sm text-gray-800 line-clamp-2 mb-1">${book.title}</h4>
+            <p class="text-xs text-gray-500 mb-2">${book.author}</p>
+            <div class="flex items-center gap-1 mb-2">
+              <span class="text-yellow-400 text-sm">★</span>
+              <span class="text-xs font-medium">${book.rating}</span>
+              <span class="text-xs text-gray-400">(${book.reviews.toLocaleString()})</span>
+            </div>
+            <div class="flex items-center gap-2 mb-2">
+              <span class="font-bold text-primary">$${book.price.toFixed(2)}</span>
+              ${book.price < book.originalPrice ? `<span class="text-xs text-gray-400 line-through">$${book.originalPrice.toFixed(2)}</span>` : ''}
+            </div>
+            <button onclick="event.stopPropagation(); addToCart('${book.id}')" class="w-full bg-secondary hover:bg-yellow-400 text-dark text-sm font-semibold py-2 rounded-lg transition">
+              Add to Cart
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBooksGrid(books) {
+      const grid = document.getElementById('books-grid');
+      grid.innerHTML = books.map(book => createBookCard(book)).join('');
+      document.getElementById('results-count').textContent = `Showing ${books.length} books`;
+    }
+
+    function renderFeaturedBooks() {
+      const featured = booksData.slice(0, 5);
+      document.getElementById('featured-books').innerHTML = featured.map(b => createBookCard(b)).join('');
+    }
+
+    function renderBestsellerBooks() {
+      const bestsellers = booksData.filter(b => b.bestseller).slice(0, 5);
+      document.getElementById('bestseller-books').innerHTML = bestsellers.map(b => createBookCard(b, false)).join('');
+    }
+
+    function renderNewArrivalBooks() {
+      const newArrivals = booksData.filter(b => b.newArrival).slice(0, 5);
+      document.getElementById('new-arrivals').innerHTML = newArrivals.map(b => createBookCard(b, false)).join('');
+    }
+
+    function renderBestsellersPage() {
+      const bestsellers = booksData.filter(b => b.bestseller);
+      document.getElementById('bestsellers-grid').innerHTML = bestsellers.map(b => createBookCard(b)).join('');
+    }
+
+    function renderNewArrivalsPage() {
+      const newArrivals = booksData.filter(b => b.newArrival);
+      document.getElementById('newarrivals-grid').innerHTML = newArrivals.map(b => createBookCard(b)).join('');
+    }
+
+    function renderOffersPage() {
+      const offers = booksData.filter(b => b.offer);
+      document.getElementById('offers-grid').innerHTML = offers.map(b => createBookCard(b)).join('');
+    }
+
+    function renderEbooksPage() {
+      const ebooks = booksData.filter(b => b.ebook);
+      document.getElementById('ebooks-grid').innerHTML = ebooks.map(b => createBookCard(b)).join('');
+    }
+
+    // ===== BOOK DETAIL =====
+    function showBookDetail(bookId) {
+      const book = booksData.find(b => b.id === bookId);
+      if (!book) return;
+
+      const isWishlisted = wishlist.includes(book.id);
+      const discount = Math.round((1 - book.price / book.originalPrice) * 100);
+      const relatedBooks = booksData.filter(b => b.category === book.category && b.id !== book.id).slice(0, 4);
+
+      document.getElementById('book-detail-content').innerHTML = `
+        <button onclick="navigateTo('${currentPage}')" class="mb-4 text-primary hover:underline flex items-center gap-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          Back
+        </button>
+        <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+          <div class="md:flex">
+            <div class="md:w-1/3 bg-gradient-to-br from-gray-100 to-gray-200 p-8 flex items-center justify-center">
+              <div class="text-9xl">${book.emoji}</div>
+            </div>
+            <div class="md:w-2/3 p-6 md:p-8">
+              <div class="flex flex-wrap gap-2 mb-3">
+                ${book.bestseller ? '<span class="bg-yellow-100 text-yellow-800 text-xs font-semibold px-3 py-1 rounded-full">🏆 Bestseller</span>' : ''}
+                ${book.newArrival ? '<span class="bg-green-100 text-green-800 text-xs font-semibold px-3 py-1 rounded-full">✨ New Arrival</span>' : ''}
+                ${book.ebook ? '<span class="bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full">📱 E-Book Available</span>' : ''}
+                <span class="bg-gray-100 text-gray-700 text-xs font-semibold px-3 py-1 rounded-full capitalize">${book.category}</span>
+              </div>
+              <h1 class="text-2xl md:text-3xl font-display font-bold text-primary mb-2">${book.title}</h1>
+              <p class="text-lg text-gray-600 mb-4">by <span class="text-primary font-medium">${book.author}</span></p>
+              <div class="flex items-center gap-3 mb-4">
+                <div class="flex items-center gap-1">
+                  ${[1,2,3,4,5].map(i => `<span class="${i <= Math.floor(book.rating) ? 'text-yellow-400' : 'text-gray-300'}">★</span>`).join('')}
+                </div>
+                <span class="font-semibold">${book.rating}</span>
+                <span class="text-gray-500">(${book.reviews.toLocaleString()} reviews)</span>
+              </div>
+              <p class="text-gray-600 mb-6">${book.desc}</p>
+              <div class="flex items-end gap-4 mb-6">
+                <div>
+                  <span class="text-3xl font-bold text-primary">$${book.price.toFixed(2)}</span>
+                  ${book.price < book.originalPrice ? `
+                    <span class="text-lg text-gray-400 line-through ml-2">$${book.originalPrice.toFixed(2)}</span>
+                    <span class="ml-2 bg-red-100 text-red-600 text-sm font-semibold px-2 py-1 rounded">Save ${discount}%</span>
+                  ` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-2 mb-6">
+                <span class="${book.stock > 20 ? 'text-green-600' : book.stock > 0 ? 'text-orange-500' : 'text-red-500'} font-medium">
+                  ${book.stock > 20 ? '✓ In Stock' : book.stock > 0 ? `⚠️ Only ${book.stock} left` : '✗ Out of Stock'}
+                </span>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-3">
+                <button onclick="addToCart('${book.id}')" class="flex-1 bg-secondary hover:bg-yellow-400 text-dark font-bold py-3 px-6 rounded-lg transition transform hover:scale-105 flex items-center justify-center gap-2">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                  Add to Cart
+                </button>
+                <button onclick="buyNow('${book.id}')" class="flex-1 bg-primary hover:bg-accent text-white font-bold py-3 px-6 rounded-lg transition transform hover:scale-105">
+                  Buy Now
+                </button>
+                <button onclick="toggleWishlist('${book.id}')" class="w-12 h-12 border-2 ${isWishlisted ? 'border-red-500 bg-red-50' : 'border-gray-300'} rounded-lg flex items-center justify-center hover:bg-gray-50 transition">
+                  ${isWishlisted ? '❤️' : '🤍'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        ${relatedBooks.length > 0 ? `
+          <div class="mt-10">
+            <h3 class="text-xl font-display font-bold text-primary mb-4">You May Also Like</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              ${relatedBooks.map(b => createBookCard(b, false)).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      navigateTo('book-detail');
+    }
+
+    // ===== SEARCH & FILTERS =====
+    function handleSearch(event) {
+      if (event.key === 'Enter') {
+        performSearch();
+      }
+    }
+
+    function performSearch() {
+      const query = document.getElementById('search-input').value.toLowerCase().trim();
+      const filter = document.getElementById('search-filter').value;
+      
+      if (!query) {
+        navigateTo('categories');
+        renderBooksGrid(booksData);
+        return;
+      }
+
+      let results = booksData;
+      
+      if (filter === 'title') {
+        results = booksData.filter(b => b.title.toLowerCase().includes(query));
+      } else if (filter === 'author') {
+        results = booksData.filter(b => b.author.toLowerCase().includes(query));
+      } else if (filter === 'category') {
+        results = booksData.filter(b => b.category.toLowerCase().includes(query));
+      } else {
+        results = booksData.filter(b => 
+          b.title.toLowerCase().includes(query) ||
+          b.author.toLowerCase().includes(query) ||
+          b.category.toLowerCase().includes(query)
+        );
+      }
+
+      navigateTo('categories');
+      renderBooksGrid(results);
+    }
+
+    function filterByCategory(category) {
+      document.getElementById('category-filter').value = category;
+      navigateTo('categories');
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const category = document.getElementById('category-filter').value;
+      const priceRange = document.querySelector('input[name="price"]:checked')?.value || 'all';
+      const rating = document.querySelector('input[name="rating"]:checked')?.value || 'all';
+      const sort = document.getElementById('sort-filter').value;
+
+      let filtered = [...booksData];
+
+      // Category filter
+      if (category !== 'all') {
+        filtered = filtered.filter(b => b.category === category);
+      }
+
+      // Price filter
+      if (priceRange !== 'all') {
+        if (priceRange === '0-10') filtered = filtered.filter(b => b.price < 10);
+        else if (priceRange === '10-20') filtered = filtered.filter(b => b.price >= 10 && b.price < 20);
+        else if (priceRange === '20-30') filtered = filtered.filter(b => b.price >= 20 && b.price < 30);
+        else if (priceRange === '30+') filtered = filtered.filter(b => b.price >= 30);
+      }
+
+      // Rating filter
+      if (rating !== 'all') {
+        filtered = filtered.filter(b => b.rating >= parseInt(rating));
+      }
+
+      // Sorting
+      if (sort === 'price-low') filtered.sort((a, b) => a.price - b.price);
+      else if (sort === 'price-high') filtered.sort((a, b) => b.price - a.price);
+      else if (sort === 'rating') filtered.sort((a, b) => b.rating - a.rating);
+      else if (sort === 'newest') filtered.sort((a, b) => (b.newArrival ? 1 : 0) - (a.newArrival ? 1 : 0));
+
+      renderBooksGrid(filtered);
+    }
+
+    function clearFilters() {
+      document.getElementById('category-filter').value = 'all';
+      document.querySelectorAll('input[name="price"]')[0].checked = true;
+      document.querySelectorAll('input[name="rating"]')[0].checked = true;
+      document.getElementById('sort-filter').value = 'featured';
+      renderBooksGrid(booksData);
+    }
+
+    // ===== CART =====
+    function toggleCart() {
+      const sidebar = document.getElementById('cart-sidebar');
+      sidebar.classList.toggle('hidden');
+      renderCart();
+    }
+
+    async function addToCart(bookId) {
+      const book = booksData.find(b => b.id === bookId);
+      if (!book) return;
+
+      if (window.dataSdk) {
+        await addToCartData(book);
+      } else {
+        const existing = cart.find(item => item.bookId === bookId);
+        if (existing) {
+          existing.quantity++;
+        } else {
+          cart.push({ bookId, quantity: 1, book });
+        }
+        updateCartUI();
+      }
+      
+      showToast(`"${book.title}" added to cart`, '🛒');
+    }
+
+    async function removeFromCart(bookId) {
+      if (window.dataSdk) {
+        await removeFromCartData(bookId);
+      } else {
+        cart = cart.filter(item => item.bookId !== bookId);
+        updateCartUI();
+      }
+      renderCart();
+    }
+
+    async function updateQuantity(bookId, delta) {
+      const item = cart.find(i => i.bookId === bookId);
+      if (!item) return;
+
+      const newQuantity = item.quantity + delta;
+      
+      if (window.dataSdk) {
+        await updateCartQuantityData(bookId, newQuantity);
+      } else {
+        if (newQuantity <= 0) {
+          cart = cart.filter(i => i.bookId !== bookId);
+        } else {
+          item.quantity = newQuantity;
+        }
+        updateCartUI();
+      }
+      renderCart();
+    }
+
+    function updateCartUI() {
+      const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+      document.getElementById('cart-count').textContent = count;
+    }
+
+    function updateWishlistUI() {
+      document.getElementById('wishlist-count').textContent = wishlist.length;
+      if (currentPage === 'wishlist') {
+        renderWishlistPage();
+      }
+    }
+
+    function renderCart() {
+      const cartItems = document.getElementById('cart-items');
+      const cartEmpty = document.getElementById('cart-empty');
+      const cartFooter = document.getElementById('cart-footer');
+
+      if (cart.length === 0) {
+        cartItems.classList.add('hidden');
+        cartFooter.classList.add('hidden');
+        cartEmpty.classList.remove('hidden');
+        return;
+      }
+
+      cartItems.classList.remove('hidden');
+      cartFooter.classList.remove('hidden');
+      cartEmpty.classList.add('hidden');
+
+      cartItems.innerHTML = cart.map(item => {
+        const book = item.book;
+        if (!book) return '';
+        return `
+          <div class="flex gap-3 bg-gray-50 rounded-lg p-3">
+            <div class="w-16 h-20 bg-gray-200 rounded flex items-center justify-center text-2xl flex-shrink-0">
+              ${book.emoji}
+            </div>
+            <div class="flex-1 min-w-0">
+              <h4 class="font-semibold text-sm text-gray-800 line-clamp-1">${book.title}</h4>
+              <p class="text-xs text-gray-500">${book.author}</p>
+              <p class="text-sm font-bold text-primary mt-1">$${book.price.toFixed(2)}</p>
+              <div class="flex items-center gap-2 mt-2">
+                <button onclick="updateQuantity('${book.id}', -1)" class="w-6 h-6 bg-gray-200 rounded flex items-center justify-center hover:bg-gray-300 transition">-</button>
+                <span class="text-sm font-medium w-6 text-center">${item.quantity}</span>
+                <button onclick="updateQuantity('${book.id}', 1)" class="w-6 h-6 bg-gray-200 rounded flex items-center justify-center hover:bg-gray-300 transition">+</button>
+                <button onclick="removeFromCart('${book.id}')" class="ml-auto text-red-500 hover:text-red-700 text-xs">Remove</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateCartTotals();
+    }
+
+    function updateCartTotals() {
+      const subtotal = cart.reduce((sum, item) => sum + (item.book?.price || 0) * item.quantity, 0);
+      let discount = 0;
+      
+      if (appliedCoupon) {
+        discount = subtotal * appliedCoupon.discount;
+      }
+
+      const total = subtotal - discount;
+
+      document.getElementById('cart-subtotal').textContent = `$${subtotal.toFixed(2)}`;
+      document.getElementById('cart-total').textContent = `$${total.toFixed(2)}`;
+      
+      const discountRow = document.getElementById('discount-row');
+      if (discount > 0) {
+        discountRow.classList.remove('hidden');
+        document.getElementById('cart-discount').textContent = `-$${discount.toFixed(2)}`;
+      } else {
+        discountRow.classList.add('hidden');
+      }
+    }
+
+    function applyCoupon() {
+      const code = document.getElementById('coupon-input').value.trim().toUpperCase();
+      const coupons = {
+        'SAVE10': { discount: 0.10, name: '10% Off' },
+        'SAVE20': { discount: 0.20, name: '20% Off' },
+        'BOOKS50': { discount: 0.50, name: '50% Off' }
+      };
+
+      const couponMsg = document.getElementById('coupon-message');
+      
+      if (coupons[code]) {
+        appliedCoupon = coupons[code];
+        couponMsg.textContent = `✓ Coupon "${code}" applied! ${appliedCoupon.name}`;
+        couponMsg.classList.remove('hidden', 'text-red-600');
+        couponMsg.classList.add('text-green-600');
+        updateCartTotals();
+      } else if (code) {
+        couponMsg.textContent = '✗ Invalid coupon code';
+        couponMsg.classList.remove('hidden', 'text-green-600');
+        couponMsg.classList.add('text-red-600');
+      }
+    }
+
+    // ===== WISHLIST =====
+    async function toggleWishlist(bookId) {
+      if (window.dataSdk) {
+        await toggleWishlistData(bookId);
+      } else {
+        const index = wishlist.indexOf(bookId);
+        if (index > -1) {
+          wishlist.splice(index, 1);
+          showToast('Removed from wishlist', '💔');
+        } else {
+          wishlist.push(bookId);
+          showToast('Added to wishlist', '❤️');
+        }
+        updateWishlistUI();
+      }
+      
+      // Re-render current view to update heart icons
+      if (currentPage === 'home') {
+        renderFeaturedBooks();
+        renderBestsellerBooks();
+        renderNewArrivalBooks();
+      } else if (currentPage === 'categories') {
+        applyFilters();
+      } else if (currentPage === 'book-detail') {
+        // Will be updated on next view
+      }
+    }
+
+    function renderWishlistPage() {
+      const container = document.getElementById('wishlist-container');
+      const emptyMsg = document.getElementById('wishlist-empty');
+      
+      const wishlistBooks = booksData.filter(b => wishlist.includes(b.id));
+      
+      if (wishlistBooks.length === 0) {
+        container.classList.add('hidden');
+        emptyMsg.classList.remove('hidden');
+      } else {
+        container.classList.remove('hidden');
+        emptyMsg.classList.add('hidden');
+        container.innerHTML = wishlistBooks.map(b => createBookCard(b)).join('');
+      }
+    }
+
+    // ===== CHECKOUT =====
+    function proceedToCheckout() {
+      if (cart.length === 0) {
+        showToast('Your cart is empty!', '⚠️');
+        return;
+      }
+      toggleCart();
+      navigateTo('checkout');
+      renderCheckoutItems();
+    }
+
+    function buyNow(bookId) {
+      addToCart(bookId);
+      setTimeout(() => {
+        proceedToCheckout();
+      }, 300);
+    }
+
+    function renderCheckoutItems() {
+      const container = document.getElementById('checkout-items');
+      container.innerHTML = cart.map(item => {
+        const book = item.book;
+        if (!book) return '';
+        return `
+          <div class="flex gap-3 items-center">
+            <div class="w-12 h-16 bg-gray-100 rounded flex items-center justify-center text-xl">${book.emoji}</div>
+            <div class="flex-1">
+              <p class="text-sm font-medium line-clamp-1">${book.title}</p>
+              <p class="text-xs text-gray-500">Qty: ${item.quantity}</p>
+            </div>
+            <p class="font-semibold">$${(book.price * item.quantity).toFixed(2)}</p>
+          </div>
+        `;
+      }).join('');
+
+      const subtotal = cart.reduce((sum, item) => sum + (item.book?.price || 0) * item.quantity, 0);
+      const shipping = subtotal > 35 ? 0 : 4.99;
+      const tax = subtotal * 0.08;
+      const total = subtotal + shipping + tax;
+
+      document.getElementById('checkout-subtotal').textContent = `$${subtotal.toFixed(2)}`;
+      document.getElementById('checkout-shipping').textContent = shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`;
+      document.getElementById('checkout-tax').textContent = `$${tax.toFixed(2)}`;
+      document.getElementById('checkout-total').textContent = `$${total.toFixed(2)}`;
+    }
+
+    async function placeOrder() {
+      const form = document.getElementById('checkout-form');
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+
+      // Generate order ID
+      const orderId = `DL${Date.now().toString().slice(-6)}`;
+      document.getElementById('order-id').textContent = `#${orderId}`;
+
+      // Clear cart
+      if (window.dataSdk) {
+        await clearCartData();
+      } else {
+        cart = [];
+        updateCartUI();
+      }
+
+      appliedCoupon = null;
+      
+      navigateTo('order-success');
+      showToast('Order placed successfully!', '🎉');
+    }
+
+    // ===== AUTH =====
+    function showAuth(type) {
+      document.getElementById('auth-modal').classList.remove('hidden');
+      document.getElementById('login-form').classList.add('hidden');
+      document.getElementById('register-form').classList.add('hidden');
+      document.getElementById('forgot-form').classList.add('hidden');
+
+      if (type === 'login') {
+        document.getElementById('auth-title').textContent = 'Sign In';
+        document.getElementById('login-form').classList.remove('hidden');
+      } else if (type === 'register') {
+        document.getElementById('auth-title').textContent = 'Create Account';
+        document.getElementById('register-form').classList.remove('hidden');
+      } else if (type === 'forgot') {
+        document.getElementById('auth-title').textContent = 'Reset Password';
+        document.getElementById('forgot-form').classList.remove('hidden');
+      }
+    }
+
+    function closeAuth() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function handleLogin(event) {
+      event.preventDefault();
+      showToast('Signed in successfully!', '✓');
+      closeAuth();
+    }
+
+    function handleRegister(event) {
+      event.preventDefault();
+      const password = document.getElementById('reg-password').value;
+      const confirm = document.getElementById('reg-confirm').value;
+      
+      if (password !== confirm) {
+        showToast('Passwords do not match!', '⚠️');
+        return;
+      }
+      
+      showToast('Account created successfully!', '✓');
+      closeAuth();
+    }
+
+    function handleForgotPassword(event) {
+      event.preventDefault();
+      showToast('Password reset link sent!', '📧');
+      closeAuth();
+    }
+
+    function handleContactForm(event) {
+      event.preventDefault();
+      showToast('Message sent successfully!', '✓');
+      event.target.reset();
+    }
+
+    // ===== TOAST =====
+    function showToast(message, icon = '✓') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = message;
+      document.getElementById('toast-icon').textContent = icon;
+      
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3000);
+    }
+
+    // ===== INIT =====
+    async function init() {
+      await initSDKs();
+      applyConfig();
+      renderFeaturedBooks();
+      renderBestsellerBooks();
+      renderNewArrivalBooks();
+      
+      // If Data SDK not available, use local state
+      if (!window.dataSdk) {
+        updateCartUI();
+        updateWishlistUI();
+      }
+    }
+
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e0dffb6103dd7fb',t:'MTc3NDI3NDgwOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
